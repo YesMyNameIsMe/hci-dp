@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
+import CheckCircleFill from '@/components/icons/CheckCircleFill'
 import ScreenHeader from '@/components/ScreenHeader'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -16,6 +17,12 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CATEGORIES, THRESHOLDS, formatBudget, saveBudget, useBudgets } from '@/lib/budgets'
 import { cn } from '@/lib/utils'
 
+// "75% ($187.50) · 100% ($250)" or a clear "no alerts" message
+const alertSummary = (b) =>
+  b.thresholds.length
+    ? b.thresholds.map((p) => `${p}% (${formatBudget((b.amount * p) / 100)})`).join(' · ')
+    : 'No alerts selected'
+
 export default function BudgetAlerts() {
   const budgets = useBudgets()
   const [categoryId, setCategoryId] = useState(CATEGORIES[0].id)
@@ -23,6 +30,7 @@ export default function BudgetAlerts() {
   const [thresholds, setThresholds] = useState(budgets[CATEGORIES[0].id].thresholds.map(String))
   const [pickerOpen, setPickerOpen] = useState(false)
   const [saved, setSaved] = useState(false)
+  const topRef = useRef(null)
 
   const category = CATEGORIES.find((c) => c.id === categoryId)
   const CategoryIcon = category.icon
@@ -42,7 +50,6 @@ export default function BudgetAlerts() {
       thresholds: thresholds.map(Number).sort((a, b) => a - b),
     })
     setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
   }
 
   return (
@@ -50,7 +57,7 @@ export default function BudgetAlerts() {
       <ScreenHeader title="Budgets & Alerts" />
 
       <div className="flex flex-1 flex-col gap-[26px] px-4 pt-3 pb-6">
-        <p className="text-[15px] leading-normal text-muted-foreground">
+        <p ref={topRef} className="scroll-mt-20 text-[15px] leading-normal text-muted-foreground">
           Set when you’ll be notified about your spending reaching a certain threshold in your
           budget.
         </p>
@@ -139,9 +146,74 @@ export default function BudgetAlerts() {
             })}
           </ToggleGroup>
         </section>
+
+        <section className="flex flex-col gap-3" aria-labelledby="overview-heading">
+          <h2 id="overview-heading" className="text-[17px] font-semibold">
+            Your budgets
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {CATEGORIES.map(({ id, label, icon: Icon }) => {
+              const b = budgets[id]
+              const justSaved = saved && id === categoryId
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (id === categoryId) return
+                      selectCategory(id)
+                      topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }}
+                    aria-label={`${label}: ${formatBudget(b.amount)} per month. Alerts: ${alertSummary(b)}${
+                      id === categoryId ? '. Currently editing' : '. Tap to edit'
+                    }`}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-[14px] border bg-card p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                      justSaved && 'border-primary bg-secondary',
+                    )}
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-sm font-medium">{label}</span>
+                      <span className="truncate text-xs text-muted-foreground">{alertSummary(b)}</span>
+                    </span>
+                    <span className="flex flex-col items-end gap-1">
+                      <span className="text-sm font-semibold">{formatBudget(b.amount)}/mo</span>
+                      {justSaved && (
+                        <span className="rounded-full bg-primary px-2 py-px text-[10px] font-semibold tracking-wide text-primary-foreground">
+                          SAVED
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
       </div>
 
       <div className="sticky bottom-0 bg-background px-[19px] pt-3 pb-4">
+        {/* Live region always mounted so screen readers announce the confirmation */}
+        <div role="status" aria-live="polite">
+          {saved && (
+            <div className="mb-3 flex items-start gap-3 rounded-[14px] border border-primary/30 bg-secondary p-3">
+              <CheckCircleFill className="size-8 shrink-0 text-primary" />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="text-sm font-semibold">Budget saved</p>
+                <p className="text-[13px] text-foreground">
+                  {category.label}: {formatBudget(budgets[categoryId].amount)} / month
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {budgets[categoryId].thresholds.length ? 'Alerts at ' : ''}
+                  {alertSummary(budgets[categoryId])}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
         <Button onClick={save} disabled={!valid} className="h-[69px] w-full rounded-xl text-xl font-medium">
           {saved ? (
             <>
