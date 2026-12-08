@@ -13,16 +13,17 @@ import { cancelSubscription } from '@/lib/subscriptions'
 import { cn } from '@/lib/utils'
 import { SHEET_ACTION_CLASS, SHEET_CLASS } from './sheet'
 
-// Hard coded steps
-const STEPS = [
-  { title: 'Open Account Page', detail: 'In the app, click the profile icon to open the account page' },
-  { title: 'Select Membership', detail: 'Click the “Membership” option underneath the Subscriptions section.' },
+// ponytail: one generic flow with the service's name filled in; per-service steps need real data
+const steps = (name) => [
+  { title: 'Open Account Page', detail: `Open the ${name} app or website and go to your account or profile page.` },
+  { title: 'Find Your Plan', detail: `Look for “Membership”, “Plan” or “Subscription” in your ${name} account settings.` },
   { title: 'Decline Offers', detail: 'If you’re offered a discount or a pause, decline it so the cancellation goes through.' },
-  { title: 'Confirm', detail: 'Confirm the cancellation, then look for a confirmation email from the service.' },
+  { title: 'Confirm', detail: `Confirm the cancellation, then look for a confirmation email from ${name}.` },
 ]
 
 export default function GuidedCancelSheet({ sub, open, onOpenChange }) {
   const [step, setStep] = useState(0)
+  const STEPS = steps(sub.name)
   const last = step === STEPS.length - 1
 
   useEffect(() => {
@@ -49,12 +50,12 @@ export default function GuidedCancelSheet({ sub, open, onOpenChange }) {
           <DrawerTitle className="text-2xl leading-6 font-normal">
             Cancel Subscription: Guided Process
           </DrawerTitle>
-          <DrawerDescription className="sr-only">
-            Follow these four steps to cancel {sub.name}.
+          <DrawerDescription className="text-[15px]">
+            Prune can’t cancel for you. Follow these steps in {sub.name}, then tell us when you’re done.
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
           <div className="flex flex-col gap-3">
             <p className="text-2xl leading-10">
               Step {step + 1} of {STEPS.length}

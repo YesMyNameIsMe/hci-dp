@@ -14,7 +14,8 @@ import {
 import PhoneDrawerContent from '@/components/subscriptions/PhoneDrawerContent'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { CATEGORIES, THRESHOLDS, formatBudget, saveBudget, useBudgets } from '@/lib/budgets'
+import { getMonthSpending } from '@/data'
+import { CATEGORIES, THRESHOLDS, formatBudget, saveBudget, spentByCategory, useBudgets } from '@/lib/budgets'
 import { cn } from '@/lib/utils'
 
 // "75% ($187.50) · 100% ($250)" or a clear "no alerts" message
@@ -22,6 +23,34 @@ const alertSummary = (b) =>
   b.thresholds.length
     ? b.thresholds.map((p) => `${p}% (${formatBudget((b.amount * p) / 100)})`).join(' · ')
     : 'No alerts selected'
+
+// Spent vs. limit bar; turns red past 100%
+function Progress({ spent, limit }) {
+  const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0
+  const over = pct > 100
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="h-2 overflow-hidden rounded-full bg-border" aria-hidden="true">
+        <div
+          className={cn('h-full rounded-full', over ? 'bg-[#c73333]' : 'bg-primary')}
+          style={{ width: `${Math.min(pct, 100)}%` }}
+        />
+      </div>
+      <p className={cn('text-xs', over ? 'font-semibold text-[#b42318]' : 'text-muted-foreground')}>
+        {formatBudget(Math.round(spent * 100) / 100)} of {formatBudget(limit)} spent · {over ? `${pct - 100}% over budget` : `${pct}%`}
+      </p>
+    </div>
+  )
+}
+
+// "250", "99.5", "99.50": a positive amount with at most 2 decimals
+const amountError = (text) => {
+  if (text.trim() === '') return 'Enter a monthly amount.'
+  if (text.trim().startsWith('-')) return 'Amount can’t be negative.'
+  if (!/^\d*\.?\d{0,2}$/.test(text.trim())) return 'Use numbers only, like 250 or 99.50.'
+  if (!(Number(text) > 0)) return 'Amount must be more than $0.'
+  return null
+}
 
 export default function BudgetAlerts() {
   const budgets = useBudgets()
@@ -35,9 +64,18 @@ export default function BudgetAlerts() {
   const category = CATEGORIES.find((c) => c.id === categoryId)
   const CategoryIcon = category.icon
   const amount = Number(amountText)
-  const valid = amount > 0
+  const error = amountError(amountText)
+  const valid = !error
+  const spent = spentByCategory(getMonthSpending().purchases)
+  const savedBudget = budgets[categoryId]
+  const dirty =
+    !saved &&
+    (amount !== savedBudget.amount ||
+      [...thresholds].map(Number).sort((a, b) => a - b).join() !== savedBudget.thresholds.join())
 
   function selectCategory(id) {
+    // ponytail: confirm() guards category switches only; leaving the tab still drops edits
+    if (id !== categoryId && dirty && !window.confirm(`Discard unsaved changes to ${category.label}?`)) return
     setCategoryId(id)
     setAmountText(String(budgets[id].amount))
     setThresholds(budgets[id].thresholds.map(String))
@@ -96,14 +134,24 @@ export default function BudgetAlerts() {
                   inputMode="decimal"
                   value={amountText}
                   onChange={(e) => {
-                    setAmountText(e.target.value.replace(/[^\d.]/g, ''))
+                    setAmountText(e.target.value.replace(/[$,\s]/g, ''))
                     setSaved(false)
                   }}
                   aria-invalid={!valid}
+                  aria-describedby="budget-amount-help"
                   className="h-auto border-0 bg-transparent p-0 text-[42px] leading-tight font-medium focus-visible:ring-0 md:text-[42px] dark:bg-transparent"
                 />
               </div>
-              <p className="text-xs text-muted-foreground">Resets on the 1st of every month</p>
+              {error ? (
+                <p id="budget-amount-help" role="alert" className="text-xs font-medium text-[#b42318]">
+                  {error}
+                </p>
+              ) : (
+                <p id="budget-amount-help" className="text-xs text-muted-foreground">
+                  Resets on the 1st of every month
+                </p>
+              )}
+              <Progress spent={spent[categoryId]} limit={valid ? amount : savedBudget.amount} />
             </div>
           </Card>
         </section>
@@ -175,18 +223,16 @@ export default function BudgetAlerts() {
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="text-sm font-medium">{label}</span>
-                      <span className="truncate text-xs text-muted-foreground">{alertSummary(b)}</span>
+                      <Progress spent={spent[id]} limit={b.amount} />
+                      <span className="truncate text-xs text-muted-foreground">Alerts: {alertSummary(b)}</span>
                     </span>
-                    <span className="flex flex-col items-end gap-1">
-                      <span className="text-sm font-semibold">{formatBudget(b.amount)}/mo</span>
-                      {justSaved && (
-                        <span className="rounded-full bg-primary px-2 py-px text-[10px] font-semibold tracking-wide text-primary-foreground">
-                          SAVED
-                        </span>
-                      )}
-                    </span>
+                    {justSaved && (
+                      <span className="self-start rounded-full bg-primary px-2 py-px text-[10px] font-semibold tracking-wide text-primary-foreground">
+                        SAVED
+                      </span>
+                    )}
                   </button>
                 </li>
               )
@@ -214,6 +260,9 @@ export default function BudgetAlerts() {
             </div>
           )}
         </div>
+        {dirty && valid && (
+          <p className="mb-2 text-center text-xs text-muted-foreground">You have unsaved changes</p>
+        )}
         <Button onClick={save} disabled={!valid} className="h-[69px] w-full rounded-xl text-xl font-medium">
           {saved ? (
             <>

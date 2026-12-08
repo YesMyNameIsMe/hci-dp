@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Car, Repeat, Search, ShoppingBag, ShoppingCart, SlidersHorizontal, Utensils } from 'lucide-react'
+import { Filter, Search } from 'lucide-react'
 import ScreenHeader from '@/components/ScreenHeader'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
   Drawer,
   DrawerClose,
-  DrawerContent,
   DrawerDescription,
   DrawerFooter,
   DrawerHeader,
@@ -15,23 +14,12 @@ import {
 } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { getMonthSpending, getPurchases, groupByDay } from '@/data'
+import { getMonthSpending, getPurchases, groupByDay, monthRange } from '@/data'
 import { formatMoney } from '@/lib/format'
+import { CATEGORIES } from '@/lib/budgets'
+import PhoneDrawerContent from '@/components/subscriptions/PhoneDrawerContent'
 
-const CATEGORY_ICONS = {
-  Groceries: ShoppingCart,
-  'Food & drink': Utensils,
-  Shopping: ShoppingBag,
-  Transport: Car,
-  Subscription: Repeat,
-}
-
-// "Nov 1–3, 2026", or "Nov 1, 2026" on the first of the month
-function monthRange(now) {
-  const month = now.toLocaleString('en-US', { month: 'short' })
-  const days = now.getDate() === 1 ? '1' : `1–${now.getDate()}`
-  return `${month} ${days}, ${now.getFullYear()}`
-}
+const CATEGORY_ICONS = Object.fromEntries(CATEGORIES.map((c) => [c.label, c.icon]))
 
 function PurchaseRow({ purchase }) {
   const Icon = CATEGORY_ICONS[purchase.category]
@@ -63,6 +51,9 @@ export default function Purchases() {
       (p.merchant.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)),
   )
   const days = groupByDay(matches, now)
+  const filtering = q !== '' || categories.length > 0
+  const matchTotal = matches.reduce((t, p) => t + p.amount, 0)
+  const inCategories = categories.length ? ` in ${categories.join(', ')}` : ''
   const clearAll = () => {
     setQuery('')
     setCategories([])
@@ -70,7 +61,7 @@ export default function Purchases() {
 
   return (
     <>
-      <ScreenHeader title="All Purchases" />
+      <ScreenHeader title="Purchases" />
 
       <div className="px-4 pt-4 pb-6">
         {/* Total Spent */}
@@ -93,33 +84,27 @@ export default function Purchases() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search merchant or category"
+              placeholder="Search purchases"
               aria-label="Search purchases"
               className="h-11 rounded-xl bg-card pl-11 text-base md:text-base"
             />
           </div>
 
           {/* Filter button pop up screen*/}
-          <Drawer
-            open={filterOpen}
-            onOpenChange={setFilterOpen}
-            container={document.getElementById('phone')}
-          >
+          <Drawer open={filterOpen} onOpenChange={setFilterOpen}>
             <DrawerTrigger asChild>
               <Button
                 variant="outline"
-                className="relative size-11 rounded-xl bg-card"
+                className={`h-11 gap-1.5 rounded-xl bg-card px-3 ${categories.length ? 'border-primary bg-secondary text-primary' : ''}`}
                 aria-label={
                   categories.length ? `Filter by category, ${categories.length} on` : 'Filter by category'
                 }
               >
-                <SlidersHorizontal className="size-5" aria-hidden="true" />
-                {categories.length > 0 && (
-                  <span className="absolute top-2 right-2 size-2 rounded-full bg-primary" />
-                )}
+                <Filter className="size-5" aria-hidden="true" />
+                {categories.length ? `Filter (${categories.length})` : 'Filter'}
               </Button>
             </DrawerTrigger>
-            <DrawerContent>
+            <PhoneDrawerContent>
               <DrawerHeader>
                 <DrawerTitle className="text-lg font-semibold">Choose your Categories</DrawerTitle>
                 <DrawerDescription>Show only purchases in the categories you pick.</DrawerDescription>
@@ -155,10 +140,27 @@ export default function Purchases() {
                   <Button className="h-11 flex-1">Done</Button>
                 </DrawerClose>
               </DrawerFooter>
-            </DrawerContent>
+            </PhoneDrawerContent>
           </Drawer>
         </div>
         
+
+        {filtering && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-secondary px-3 py-2 text-sm" role="status">
+            <p className="min-w-0 flex-1">
+              <span className="font-semibold">
+                {matches.length} purchase{matches.length === 1 ? '' : 's'} · {formatMoney(matchTotal)}
+              </span>
+              <span className="text-muted-foreground">
+                {q ? ` matching “${query.trim()}”` : ''}
+                {inCategories}
+              </span>
+            </p>
+            <Button variant="ghost" className="h-9 px-3 text-primary" onClick={clearAll}>
+              Clear
+            </Button>
+          </div>
+        )}
 
         {/* Purchases list */}
         <p className="sr-only" aria-live="polite">
@@ -168,9 +170,12 @@ export default function Purchases() {
         {days.length === 0 ? (
           <div className="px-4 py-16 text-center">
             <p className="text-base font-medium">
-              No purchases match{q ? ` “${query.trim()}”` : ' these filters'}
+              No purchases match{q ? ` “${query.trim()}”` : ''}
+              {inCategories}
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">Try a different search or category.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {categories.length ? 'Your category filter is still on. ' : ''}Try a different search or category.
+            </p>
             <Button variant="outline" className="mt-5 h-11 px-5" onClick={clearAll}>
               Clear search and filters
             </Button>

@@ -44,7 +44,7 @@ export default function SetReminderSheet({ sub, open, onOpenChange }) {
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
           <div className="flex flex-col gap-3">
             <Card className="flex-row items-center gap-3 rounded-[18px] px-4 py-2.5">
               <SubscriptionSymbol icon={sub.icon} large />

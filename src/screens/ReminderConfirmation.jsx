@@ -1,6 +1,6 @@
 import ConfirmationScreen from '@/components/subscriptions/ConfirmationScreen'
 import { useRedirectIf } from '@/lib/navigate'
-import { useSubscriptions } from '@/lib/subscriptions'
+import { formatDate, reminderDate, useSubscriptions } from '@/lib/subscriptions'
 
 export default function ReminderConfirmation({ id }) {
   const sub = useSubscriptions().find((s) => s.id === id)
@@ -12,8 +12,8 @@ export default function ReminderConfirmation({ id }) {
     <ConfirmationScreen
       sub={sub}
       title="Reminder Set"
-      message={`When you cancel ${sub.name}, you’ll save:`}
-      emphasizeAmount
+      message={`We’ll remind you on ${formatDate(reminderDate(sub.renews, sub.reminderDays), 'long')}, before ${sub.name} renews on ${formatDate(sub.renews, 'long')}.`}
+      showSavings={false}
     />
   )
 }

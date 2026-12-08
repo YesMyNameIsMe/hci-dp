@@ -1,6 +1,6 @@
 import ConfirmationScreen from '@/components/subscriptions/ConfirmationScreen'
-import { useRedirectIf } from '@/lib/navigate'
-import { useSubscriptions } from '@/lib/subscriptions'
+import { navigate, useRedirectIf } from '@/lib/navigate'
+import { restoreSubscription, useSubscriptions } from '@/lib/subscriptions'
 
 export default function CancelConfirmation({ id }) {
   const sub = useSubscriptions().find((s) => s.id === id)
@@ -12,7 +12,11 @@ export default function CancelConfirmation({ id }) {
     <ConfirmationScreen
       sub={sub}
       title="Subscription Canceled"
-      message={`By canceling ${sub.name}, you saved:`}
+      message={`${sub.name} is marked as canceled. You’ll save:`}
+      onUndo={() => {
+        restoreSubscription(sub.id)
+        navigate(`/subscriptions/${sub.id}`)
+      }}
     />
   )
 }

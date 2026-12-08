@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react'
+import { X } from 'lucide-react'
 import { Drawer as DrawerPrimitive } from 'vaul'
 import { cn } from '@/lib/utils'
 
@@ -31,6 +32,12 @@ export default function PhoneDrawerContent({ className, children, ...props }) {
         {...props}
       >
         <div className="mx-auto mt-4 h-[5px] w-[134px] shrink-0 rounded-full bg-foreground" />
+        <DrawerPrimitive.Close
+          aria-label="Close"
+          className="absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-5" aria-hidden="true" />
+        </DrawerPrimitive.Close>
         {children}
       </DrawerPrimitive.Content>
     </DrawerPrimitive.Portal>

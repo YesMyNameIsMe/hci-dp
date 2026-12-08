@@ -7,7 +7,7 @@ import SubscriptionSymbol from '@/components/subscriptions/SubscriptionSymbol'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useRedirectIf } from '@/lib/navigate'
-import { formatDate, keepSubscription, money, useSubscriptions } from '@/lib/subscriptions'
+import { formatDate, keepSubscription, money, restoreSubscription, useSubscriptions } from '@/lib/subscriptions'
 import { cn } from '@/lib/utils'
 
 // 69px two-line action: label (20px medium) + helper (12px)
@@ -29,14 +29,14 @@ export default function SubscriptionDetail({ id }) {
 
   return (
     <>
-      <ScreenHeader title="Active Subscriptions" backHref="#/subscriptions" />
+      <ScreenHeader title="Subscriptions" backHref="#/subscriptions" />
 
       <div className="flex flex-col gap-3 px-[19px] pt-2.5 pb-6">
         <p className="text-[15px] leading-normal text-muted-foreground">
           View and choose what you would like to do with this {sub.flagged ? 'flagged ' : ''}subscription.
         </p>
 
-        <h2 className="text-[17px] font-semibold">Active Subscription Details</h2>
+        <h2 className="text-[17px] font-semibold">Subscription details</h2>
 
         {/* Identity card: logo + name, with the flagged note underneath */}
         <Card className="gap-0 rounded-[18px] py-2.5">
@@ -47,6 +47,9 @@ export default function SubscriptionDetail({ id }) {
           {sub.flagged && (
             <p className="mt-2.5 px-4 text-base leading-8 text-muted-foreground">
               Flagged: Not used in <strong className="font-bold">{sub.unusedDays} days.</strong>
+              <span className="block text-sm leading-5">
+                We flag subscriptions you haven’t opened in over 30 days so you can decide if they’re worth keeping.
+              </span>
             </p>
           )}
           {sub.reminderDays != null && (
@@ -81,7 +84,12 @@ export default function SubscriptionDetail({ id }) {
         </Card>
 
         {sub.status === 'canceled' ? (
-          <p className="pt-4 text-center text-muted-foreground">This subscription has been canceled.</p>
+          <div className="flex flex-col items-center gap-2 pt-4">
+            <p className="text-center text-muted-foreground">You marked this subscription as canceled.</p>
+            <Button variant="outline" onClick={() => restoreSubscription(sub.id)} className="h-11 px-5">
+              Undo, I didn’t cancel it
+            </Button>
+          </div>
         ) : (
           <section className="flex flex-col gap-3 pt-4" aria-labelledby="actions-heading">
             <h2 id="actions-heading" className="text-xl leading-5 font-medium">
@@ -96,7 +104,7 @@ export default function SubscriptionDetail({ id }) {
               )}
             >
               Cancel subscription
-              <span className={HELPER}>Ends your plan · guided, 4 short steps</span>
+              <span className={HELPER}>Step-by-step guide to cancel with {sub.name}</span>
             </Button>
 
             <Button variant="outline" onClick={() => setSheet('remind')} className={cn(ACTION, 'bg-card')}>

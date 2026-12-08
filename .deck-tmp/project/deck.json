@@ -1,0 +1,69 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T02:08:23Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "Prune — DP6 Final Demo",
+ "order": [
+  "cover",
+  "pov",
+  "tasks",
+  "violations-1",
+  "violations-2",
+  "budget-saved",
+  "renewals",
+  "reminder",
+  "categories",
+  "budget-progress",
+  "sheets",
+  "cancel-undo",
+  "home",
+  "purchases",
+  "budget-input",
+  "other-issues",
+  "not-fixed",
+  "libraries",
+  "quality",
+  "quality-2",
+  "prototype",
+  "screenshots"
+ ],
+ "sections": {
+  "s1": {
+   "description": "Who Prune is for and the three tasks it supports.",
+   "start": "cover"
+  },
+  "s2": {
+   "description": "Every heuristic violation from DP5 and how we fixed it, with before and after screenshots.",
+   "start": "violations-1"
+  },
+  "s3": {
+   "description": "Other issues, what we didn’t fix and why, libraries, and quality arguments.",
+   "start": "other-issues"
+  },
+  "s4": {
+   "description": "Target device, OS, URL and screenshots.",
+   "start": "prototype"
+  }
+ },
+ "cover": "cover",
+ "faces": {
+  "alfa-slab-one": {
+   "family": "Alfa Slab One",
+   "href": "https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap"
+  },
+  "inter": {
+   "family": "Inter",
+   "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+  }
+ },
+ "designSystems": []
+}

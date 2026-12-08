@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Filter, Flag, Search } from 'lucide-react'
+import { ChevronRight, Flag, Search } from 'lucide-react'
 import ScreenHeader from '@/components/ScreenHeader'
 import SubscriptionRow from '@/components/subscriptions/SubscriptionRow'
 import SummaryCard from '@/components/subscriptions/SummaryCard'
@@ -16,7 +16,8 @@ export default function ActiveSubscriptions() {
 
   const active = subs
     .filter((s) => s.status === 'active')
-    .sort((a, b) => a.renews.localeCompare(b.renews))
+    .sort((a, b) => a.renews - b.renews)
+  const canceled = subs.filter((s) => s.status === 'canceled')
   const needsReview = active.filter((s) => s.flagged)
   const total = active.reduce((sum, s) => sum + s.price, 0)
 
@@ -28,7 +29,7 @@ export default function ActiveSubscriptions() {
 
   return (
     <>
-      <ScreenHeader title="Active Subscriptions" />
+      <ScreenHeader title="Subscriptions" />
 
       <div className="flex flex-col gap-5 px-4 pt-5 pb-6">
         {first && (
@@ -74,9 +75,10 @@ export default function ActiveSubscriptions() {
             aria-label="Show flagged only"
             pressed={flaggedOnly}
             onPressedChange={setFlaggedOnly}
-            className="h-[46px] min-w-[46px] rounded-xl bg-card data-[state=on]:border-primary data-[state=on]:bg-secondary"
+            className="h-[46px] gap-1.5 rounded-xl bg-card px-3 data-[state=on]:border-primary data-[state=on]:bg-secondary"
           >
-            <Filter className="size-[22px]" />
+            <Flag className="size-[18px]" aria-hidden="true" />
+            Flagged
           </Toggle>
         </div>
 
@@ -96,10 +98,25 @@ export default function ActiveSubscriptions() {
 
           {visible.length === 0 && (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              {active.length === 0 ? 'You have no active subscriptions.' : 'No subscriptions match.'}
+              {active.length === 0
+                ? 'You have no active subscriptions.'
+                : flaggedOnly && !q
+                  ? 'No flagged subscriptions. Tap Flagged again to see all.'
+                  : 'No subscriptions match.'}
             </p>
           )}
         </section>
+
+        {canceled.length > 0 && (
+          <section className="flex flex-col gap-2.5" aria-labelledby="canceled-heading">
+            <h2 id="canceled-heading" className="text-[17px] font-semibold">
+              Canceled
+            </h2>
+            {canceled.map((sub) => (
+              <SubscriptionRow key={sub.id} sub={sub} />
+            ))}
+          </section>
+        )}
       </div>
     </>
   )
